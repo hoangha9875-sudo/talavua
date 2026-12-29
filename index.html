@@ -258,10 +258,23 @@ document.querySelector('main').animate([0,8,-6,4,-2,0].map(v=>({transform:`trans
 g.globalCompositeOperation='lighter';ps=ps.filter(p=>(p.age+=dt)<p.life);
 for(const p of ps){const q=1-p.age/p.life;p.vy+=r*9*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;g.strokeStyle=`hsl(${25+q*30},100%,${55+q*40}%)`;g.lineWidth=2.5*q+.4;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.035,p.y-p.vy*.035);g.stroke()}
 g.globalCompositeOperation='source-over';T<.75?requestAnimationFrame(frame):cv.remove()})(t0)},400)}
+function sfx(n){try{ac=ac||new AudioContext();ac.resume();
+const t0=ac.currentTime+.02,out=ac.createDynamicsCompressor();out.connect(ac.destination);
+const len=ac.sampleRate*4,buf=ac.createBuffer(1,len,ac.sampleRate),data=buf.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+const env=(at,dur,vol,att)=>{const g=ac.createGain();g.gain.setValueAtTime(.001,t0+at);g.gain.exponentialRampToValueAtTime(vol,t0+at+att);g.gain.exponentialRampToValueAtTime(.001,t0+at+dur);g.connect(out);return g};
+const noise=(at,dur,type,from,to,vol,att=.01)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=buf;f.type=type;f.frequency.setValueAtTime(from,t0+at);f.frequency.exponentialRampToValueAtTime(to,t0+at+dur);s.connect(f).connect(env(at,dur,vol,att));s.start(t0+at);s.stop(t0+at+dur)};
+const tone=(at,dur,from,to,vol,wave='sine',att=.01)=>{const o=ac.createOscillator();o.type=wave;o.frequency.setValueAtTime(from,t0+at);o.frequency.exponentialRampToValueAtTime(to,t0+at+dur);o.connect(env(at,dur,vol,att));o.start(t0+at);o.stop(t0+at+dur)};
+const beats=[0,1,2,3,4,5].map(i=>.15+i*.55);
+if(n===0){noise(0,3.8,'highpass',2500,2500,.08,.3);beats.forEach(b=>{noise(b,.18,'highpass',3000,1200,.9,.005);noise(b+.03,.9,'lowpass',900,60,.8);tone(b,.5,90,35,.6)})}
+if(n===1){noise(0,3.8,'lowpass',300,900,.35,.8);noise(.3,2.2,'bandpass',400,1800,.4,1);beats.forEach(b=>{noise(b,.7,'bandpass',2000,300,.6);tone(b,.4,120,40,.7)})}
+if(n===2){noise(0,3.6,'lowpass',500,700,.45,.4);for(let i=0;i<60;i++)noise(Math.random()*3.2,.03,'highpass',2500,2500,.35,.002);beats.forEach(b=>{noise(b,.6,'lowpass',2500,80,1,.005);tone(b,.45,110,30,.8)})}
+if(n===3){[523,587,659,784,880,1047].forEach((f,i)=>{tone(beats[i],1.4,f,f,.25,'triangle');tone(beats[i],.9,f*2.01,f*2.01,.06)});tone(0,3.7,131,131,.15,'sine',.6)}
+if(n===4){[[523,0,.18],[523,.2,.18],[523,.4,.18],[659,.6,.45],[523,1.1,.18],[659,1.3,.18],[784,1.5,1.4]].forEach(([f,at,d])=>{tone(at,d,f,f,.18,'sawtooth',.02);tone(at,d,f/2,f/2,.15,'square',.02)});beats.forEach(b=>{noise(b,.8,'bandpass',3500,600,.5);tone(b,.3,150,45,.6)})}
+}catch(e){}}
 function finisher(n){
 const [title,sub,sky,hue]=[['Sấm sét!','Tây Sơn dấy binh · 1771','#0a1030',215],['Thủy chiến!','Rạch Gầm – Xoài Mút · 1785','#04202e',190],['Hỏa hổ!','Ngọc Hồi – Đống Đa · Kỷ Dậu 1789','#2a0702',25],['Thái bình!','Khuyến nông · trọng chữ Nôm','#3a2604',46],['Đại thắng!','Thăng Long sạch bóng quân thù','#1c0620',340]][n];
 document.querySelectorAll('.fxc,.ban').forEach(e=>e.remove());
-const ban=document.createElement('div');ban.className='ban';ban.innerHTML=`<b>${title}</b><span>${sub}</span>`;document.body.append(ban);setTimeout(()=>ban.remove(),3900);drum(6);
+const ban=document.createElement('div');ban.className='ban';ban.innerHTML=`<b>${title}</b><span>${sub}</span>`;document.body.append(ban);setTimeout(()=>ban.remove(),3900);sfx(n);
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
 const cv=document.createElement('canvas'),W=innerWidth,H=innerHeight,D=Math.min(1.5,devicePixelRatio||1),R=Math.random,T=Math.PI*2,S=Math.max(.6,Math.min(W,H)/600);
 cv.className='fxc';cv.width=W*D;cv.height=H*D;cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:16;pointer-events:none';document.body.append(cv);
@@ -345,7 +358,7 @@ who=name;pool=pool.filter(x=>x!==name);men[k].classList.add('pick','up');stage.c
 const go=document.createElement('button');go.className='go';go.textContent='Nghe câu hỏi';go.onclick=ask;stage.append(go);go.focus({preventScroll:true})})()}}
 function order(){screen(4);scene(4);next=0;const h=hud();el('h2','Dòng thời gian');el('p','Chạm các sự kiện theo thứ tự từ sớm đến muộn.');const note=el('p','');
 mix(T).forEach(([name,y])=>{const b=el('button',name);b.onclick=()=>{if(y===T[next][1]){b.textContent=y+': '+name;b.className='right';b.disabled=true;note.textContent='';if(++next===T.length){const n=el('button','Vào Thăng Long','go');n.onclick=()=>end(true);n.focus()}}else{lose();paint(h);note.textContent='Sự kiện này diễn ra muộn hơn.';}}})}
-function end(win){screen(win?4:-1);scene(win?2:-1);if(win){const f=s.querySelectorAll('.scene figure');f[1].classList.add('flee');finisher(4)}if(win){drum(5);for(let i=0;i<60;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${Math.random()*100}%;background:${['#d9a93c','#c5231c','#ffe39a'][i%3]};animation-delay:${Math.random()}s`;document.body.append(b);setTimeout(()=>b.remove(),4000)}}el('h2',win?'Đại thắng!':'Quân ta đã tan');el('p',win?'Bạn vào Thăng Long với '+army.toLocaleString('vi-VN')+' quân. '+(!miss?'Một cuộc hành quân không sai một bước.':'Thử lại để thắng mà không sai câu nào.'):'Xem lại các mốc lịch sử rồi xuất quân lần nữa.');el('button','Chơi lại','go').onclick=start}
+function end(win){screen(win?4:-1);scene(win?2:-1);if(win){const f=s.querySelectorAll('.scene figure');f[1].classList.add('flee');finisher(4)}if(win){for(let i=0;i<60;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${Math.random()*100}%;background:${['#d9a93c','#c5231c','#ffe39a'][i%3]};animation-delay:${Math.random()}s`;document.body.append(b);setTimeout(()=>b.remove(),4000)}}el('h2',win?'Đại thắng!':'Quân ta đã tan');el('p',win?'Bạn vào Thăng Long với '+army.toLocaleString('vi-VN')+' quân. '+(!miss?'Một cuộc hành quân không sai một bước.':'Thử lại để thắng mà không sai câu nào.'):'Xem lại các mốc lịch sử rồi xuất quân lần nữa.');el('button','Chơi lại','go').onclick=start}
 new MutationObserver(()=>{const b=s.querySelector('.hud');if(b)b.style.setProperty('--p',Math.min(100,army/80)+'%')}).observe(s,{subtree:true,childList:true});
 function fit(){const m=document.querySelector('main'),W=innerWidth,H=innerHeight;m.style.zoom=1;m.style.width=(W>H?760:Math.min(W,560))+'px';
 m.style.zoom=Math.min(W/m.offsetWidth,H/m.offsetHeight)*.99}
